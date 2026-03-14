@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASCII JSON Pointillism</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --lavender: #8B8FC7;
+    --lavender-light: #B8BBD9;
+    --text-dark: #1A1A2E;
+    --text-body: #555;
+    --text-muted: #999;
+    --bg: #FFFFFF;
+    --border: #E8E8EC;
+    --globe-font: 6px;
+    --card-font: 4.5px;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text-dark);
+    overflow-x: hidden;
+  }
+
+  /* ── Layout ── */
+  .page { max-width: 1200px; margin: 0 auto; padding: 40px 48px; }
+
+  h1 {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 400;
+    font-size: 32px;
+    letter-spacing: -0.3px;
+    margin-bottom: 24px;
+    color: var(--text-dark);
+  }
+
+  /* ── Hero ── */
+  .hero {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 32px;
+    min-height: 420px;
+  }
+
+  .globe-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  #globe {
+    font-family: 'Courier New', Consolas, monospace;
+    font-size: var(--globe-font);
+    line-height: 1.05;
+    letter-spacing: 0.5px;
+    color: var(--lavender);
+    white-space: pre;
+    user-select: none;
+  }
+
+  .hero-info {
+    padding: 36px 32px;
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .hero-info h2 {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 400;
+    font-size: 15px;
+    margin-bottom: 16px;
+    color: var(--text-dark);
+    letter-spacing: -0.1px;
+  }
+
+  .hero-info p {
+    font-size: 11px;
+    line-height: 1.6;
+    color: var(--text-body);
+    margin-bottom: 20px;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 32px;
+  }
+
+  .toggle {
+    width: 38px; height: 20px;
+    background: #D1D1D6;
+    border-radius: 10px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.3s;
+  }
+  .toggle::after {
+    content: '';
+    width: 16px; height: 16px;
+    background: white;
+    border-radius: 50%;
+    position: absolute;
+    top: 2px; left: 2px;
+    transition: transform 0.3s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+  }
+  .toggle.on { background: var(--lavender); }
+  .toggle.on::after { transform: translateX(18px); }
+  .toggle-label { font-size: 12px; color: var(--text-muted); }
+
+  .dot-grid {
+    flex: 1;
+    min-height: 100px;
+    background-image: radial-gradient(circle, #D8D8DC 0.8px, transparent 0.8px);
+    background-size: 10px 10px;
+    border-radius: 2px;
+    margin-bottom: 16px;
+  }
+
+  .hero-footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .avatar-stack {
+    display: flex;
+  }
+  .avatar-stack span {
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--lavender-light);
+    border: 2px solid white;
+    margin-left: -6px;
+    display: inline-block;
+  }
+  .avatar-stack span:first-child { margin-left: 0; }
+
+  .hero-footer a {
+    color: var(--text-muted);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  /* ── Tabs ── */
+  .tabs {
+    display: flex;
+    gap: 28px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+    margin-bottom: 40px;
+  }
+
+  .tabs a {
+    font-size: 14px;
+    color: var(--text-muted);
+    text-decoration: none;
+    cursor: pointer;
+    padding-bottom: 12px;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -13px;
+    transition: color 0.2s, border-color 0.2s;
+    font-family: 'Inter', sans-serif;
+    font-weight: 400;
+  }
+  .tabs a.active {
+    color: var(--text-dark);
+    border-bottom-color: var(--text-dark);
+  }
+  .tabs a:hover { color: var(--text-dark); }
+
+  /* ── Card Grid ── */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+  }
+
+  .card {
+    border: 1px solid var(--border);
+    margin: -0.5px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .card-top {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    align-items: start;
+    margin-bottom: 16px;
+  }
+
+  .card-ascii-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1;
+    overflow: hidden;
+  }
+
+  .card-ascii {
+    font-family: 'Courier New', Consolas, monospace;
+    font-size: var(--card-font);
+    line-height: 1.05;
+    letter-spacing: 0.3px;
+    color: var(--lavender);
+    white-space: pre;
+    user-select: none;
+  }
+
+  .card-title {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 400;
+    font-size: 18px;
+    line-height: 1.25;
+    color: var(--text-dark);
+    letter-spacing: -0.2px;
+    padding-top: 8px;
+  }
+  .card-title em {
+    font-style: italic;
+    font-family: 'Playfair Display', Georgia, serif;
+  }
+
+  .card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: auto;
+    padding-top: 12px;
+  }
+
+  .btn-copy {
+    font-size: 11px;
+    color: var(--text-muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 0;
+  }
+  .btn-copy:hover { color: var(--text-dark); }
+
+  .time-pills {
+    display: flex;
+    gap: 0;
+  }
+  .time-pills span {
+    font-size: 10px;
+    color: var(--text-muted);
+    padding: 3px 8px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    background: white;
+    margin-left: -1px;
+  }
+  .time-pills span:first-child { border-radius: 3px 0 0 3px; }
+  .time-pills span:last-child { border-radius: 0 3px 3px 0; }
+
+  .btn-expand {
+    font-size: 11px;
+    color: white;
+    background: var(--text-dark);
+    border: none;
+    border-radius: 4px;
+    padding: 5px 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-family: 'Inter', sans-serif;
+  }
+  .btn-expand:hover { background: #333; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <h1>Custom Market Predictions across the globe</h1>
+
+  <div class="hero">
+    <div class="globe-wrap">
+      <pre id="globe"></pre>
+    </div>
+    <div class="hero-info">
+      <div>
+        <h2>Unlock Global Market Insights with Tailored Predictions</h2>
+        <p>Navigate the financial markets with confidence using our strategic forecasts. We offer in-depth analysis and predictions to help you make informed decisions. Our forecasts cover a wide range of financial instruments and markets, providing you with a comprehensive view of the investment landscape.</p>
+        <div class="toggle-row">
+          <div class="toggle" onclick="this.classList.toggle('on')"></div>
+          <span class="toggle-label">Reminder</span>
+        </div>
+      </div>
+      <div>
+        <div class="dot-grid"></div>
+        <div class="hero-footer">
+          <div class="avatar-stack"><span></span><span></span><span></span></div>
+          <a href="#">See the complete market analysis</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="tabs">
+    <a class="active">Diversification</a>
+    <a>Options</a>
+    <a>Equities</a>
+    <a>Cryptocurrency</a>
+    <a>Hedgefunds</a>
+  </nav>
+
+  <div class="cards" id="cards"></div>
+
+</div>
+
+<script>
+// ─── Character Sets ───
+const CHARS = ' .,:;"{}[]0#';
+const CHARS_LEN = CHARS.length;
+
+function charFromIntensity(v) {
+  const i = Math.floor(v * (CHARS_LEN - 1));
+  return CHARS[Math.max(0, Math.min(CHARS_LEN - 1, i))];
+}
+
+// ─── Noise (sine-based, no lib) ───
+function noise3D(x, y, z) {
+  let v = 0;
+  v += Math.sin(x * 1.27 + y * 3.11 + z * 0.74) * 0.5 + 0.5;
+  v += (Math.sin(x * 2.69 + z * 1.83) * 0.5 + 0.5) * 0.5;
+  v += (Math.sin(y * 4.17 + x * 0.91 + z * 2.53) * 0.5 + 0.5) * 0.25;
+  return v / 1.75;
+}
+
+function continentNoise(x, y, z) {
+  let v = 0;
+  v += Math.sin(x * 5.0 + 1.5) * Math.cos(y * 3.0 + 0.7) * 0.35;
+  v += Math.sin(z * 4.0 - y * 2.5 + 0.3) * 0.25;
+  v += Math.sin(x * 8.0 + z * 6.0 + 2.0) * 0.15;
+  v += Math.cos(y * 6.0 - x * 4.0 + z * 3.0 + 1.0) * 0.12;
+  v += Math.sin(x * 12.0 + y * 10.0 - z * 8.0) * 0.08;
+  // Threshold for land/ocean
+  return v > 0.05 ? 0.5 + v * 0.8 : 0.08 + v * 0.2;
+}
+
+// ─── Globe Renderer ───
+const GLOBE_W = 100, GLOBE_H = 55;
+const globeEl = document.getElementById('globe');
+
+function renderGlobe(time) {
+  const rotY = time * 0.35;
+  const tiltX = 0.25;
+  const cosA = Math.cos(rotY), sinA = Math.sin(rotY);
+  const cosB = Math.cos(tiltX), sinB = Math.sin(tiltX);
+
+  let out = '';
+  for (let j = 0; j < GLOBE_H; j++) {
+    for (let i = 0; i < GLOBE_W; i++) {
+      const u = (i / GLOBE_W - 0.5) * 2.2;
+      const v = (j / GLOBE_H - 0.5) * 2.2;
+      const r2 = u * u + v * v;
+
+      if (r2 > 1.0) { out += ' '; continue; }
+
+      const z = Math.sqrt(1.0 - r2);
+
+      // Rotate around Y
+      let sx = u * cosA + z * sinA;
+      let sy = v;
+      let sz = -u * sinA + z * cosA;
+
+      // Tilt around X
+      const ty = sy * cosB - sz * sinB;
+      const tz = sy * sinB + sz * cosB;
+      sy = ty; sz = tz;
+
+      // Continent value
+      const land = continentNoise(sx, sy, sz);
+
+      // Lighting: front-facing = bright
+      const light = z * 0.65 + 0.35;
+
+      // Edge fade
+      const edge = 1.0 - Math.pow(r2, 4);
+
+      const intensity = Math.min(1.0, land * light * edge);
+      out += charFromIntensity(intensity);
+    }
+    out += '\n';
+  }
+  return out;
+}
+
+// ─── Card Shape Generators ───
+const cardShapes = {
+  blob(x, y, t) {
+    const angle = Math.atan2(y, x) + t * 0.3;
+    const r = Math.sqrt(x * x + y * y);
+    const deform = 0.35 + 0.12 * Math.sin(angle * 3 + t) + 0.08 * Math.sin(angle * 5 - t * 1.3);
+    const d = r - deform;
+    if (d > 0.06) return 0;
+    const v = 1.0 - (d + 0.06) / 0.12;
+    const detail = 0.7 + 0.3 * Math.sin(x * 15 + t) * Math.cos(y * 12 - t * 0.7);
+    return Math.max(0, Math.min(1, v * detail));
+  },
+
+  vortex(x, y, t) {
+    const r = Math.sqrt(x * x + y * y);
+    const angle = Math.atan2(y, x);
+    const spiral = Math.sin(r * 18 - angle * 3 + t * 1.5) * 0.5 + 0.5;
+    const fade = Math.max(0, 1.0 - r * 2.2);
+    const detail = 0.6 + 0.4 * Math.sin(angle * 4 + r * 10 - t);
+    return spiral * fade * detail;
+  },
+
+  brain(x, y, t) {
+    const r = Math.sqrt(x * x + y * y);
+    if (r > 0.45) return 0;
+    const folds = Math.sin(x * 20 + Math.sin(y * 8 + t * 0.5) * 3) *
+                  Math.cos(y * 18 + Math.sin(x * 6 - t * 0.4) * 2.5);
+    const mask = Math.max(0, 1.0 - r * 2.3);
+    return Math.max(0, (folds * 0.5 + 0.5) * mask);
+  },
+
+  gear(x, y, t) {
+    const r = Math.sqrt(x * x + y * y);
+    const angle = Math.atan2(y, x) + t * 0.4;
+    const teeth = 0.32 + 0.06 * Math.sin(angle * 8);
+    const ring = Math.abs(r - teeth) < 0.04 ? 1 : 0;
+    const hub = r < 0.12 ? 0.8 : 0;
+    const spoke = (Math.abs(Math.sin(angle * 4)) < 0.08 && r < teeth && r > 0.12) ? 0.6 : 0;
+    return Math.min(1, ring + hub + spoke);
+  },
+
+  wave(x, y, t) {
+    const wave1 = Math.sin(x * 14 + t * 0.8) * 0.08;
+    const wave2 = Math.sin(x * 9 - t * 1.2) * 0.06;
+    const wave3 = Math.sin(x * 20 + t * 0.5) * 0.03;
+    const d = Math.abs(y - wave1 - wave2 - wave3);
+    const line1 = Math.max(0, 1 - d * 30);
+    const d2 = Math.abs(y - 0.15 - Math.sin(x * 11 + t * 0.6) * 0.07);
+    const line2 = Math.max(0, 1 - d2 * 28) * 0.7;
+    const d3 = Math.abs(y + 0.15 - Math.sin(x * 13 - t * 0.9) * 0.06);
+    const line3 = Math.max(0, 1 - d3 * 28) * 0.5;
+    return Math.min(1, line1 + line2 + line3);
+  },
+
+  bars(x, y, t) {
+    const col = Math.floor((x + 0.45) * 8);
+    if (col < 0 || col > 6) return 0;
+    const barX = (col + 0.5) / 8 - 0.45;
+    if (Math.abs(x - barX) > 0.04) return 0;
+    const h = 0.15 + 0.25 * Math.sin(col * 1.7 + t * 0.6) * Math.sin(col * 0.9 + t * 0.3);
+    return y > -h && y < h ? 0.6 + 0.4 * Math.sin(y * 20 + t) * 0.5 + 0.2 : 0;
+  },
+
+  layers(x, y, t) {
+    let v = 0;
+    for (let i = 0; i < 4; i++) {
+      const ox = Math.sin(t * 0.3 + i * 1.5) * 0.08;
+      const oy = Math.cos(t * 0.4 + i * 1.2) * 0.06;
+      const r = Math.sqrt((x - ox) * (x - ox) + (y - oy) * (y - oy));
+      const ring = Math.abs(r - 0.2 - i * 0.06);
+      v += Math.max(0, 1 - ring * 35) * (0.4 + i * 0.15);
+    }
+    return Math.min(1, v);
+  },
+
+  rings(x, y, t) {
+    const r = Math.sqrt(x * x + y * y);
+    const angle = Math.atan2(y, x);
+    let v = 0;
+    for (let i = 1; i <= 4; i++) {
+      const radius = i * 0.1 + Math.sin(t * 0.4 + i) * 0.015;
+      const thickness = 0.02 + Math.sin(angle * 3 + t * 0.5 + i) * 0.008;
+      v += Math.max(0, 1 - Math.abs(r - radius) / thickness) * 0.7;
+    }
+    return Math.min(1, v);
+  }
+};
+
+const CARD_DATA = [
+  { title: 'Deep, Multi-Layered<br>Data Integration', shape: 'layers' },
+  { title: 'Self-Evolving Market<br>Understanding', shape: 'blob' },
+  { title: 'Strategic Adaptation<br><em>&</em> Self-Defense', shape: 'vortex' },
+  { title: 'Agent-Based Market<br>Simulation', shape: 'brain' },
+  { title: 'Execution <em>&</em><br>Optimization Layer', shape: 'gear' },
+  { title: 'Explainability <em>&</em><br>Decision Transparency', shape: 'wave' },
+  { title: 'Narrative Intelligence<br>System', shape: 'bars' },
+  { title: 'Adaptive Risk<br>Management', shape: 'rings' },
+  { title: 'Layered Protection<br>Framework', shape: 'blob' },
+];
+
+const CARD_SIZE = 45;
+
+function renderCard(shapeName, time) {
+  const fn = cardShapes[shapeName];
+  let out = '';
+  for (let j = 0; j < CARD_SIZE; j++) {
+    for (let i = 0; i < CARD_SIZE; i++) {
+      const x = (i / CARD_SIZE - 0.5) * 1.1;
+      const y = (j / CARD_SIZE - 0.5) * 1.1;
+      const v = fn(x, y, time);
+      out += charFromIntensity(v);
+    }
+    out += '\n';
+  }
+  return out;
+}
+
+// ─── Build Cards ───
+const cardsContainer = document.getElementById('cards');
+const cardPres = [];
+
+CARD_DATA.forEach((data, idx) => {
+  const card = document.createElement('div');
+  card.className = 'card';
+  const pre = document.createElement('pre');
+  pre.className = 'card-ascii';
+  cardPres.push({ pre, shape: data.shape });
+
+  const hasExpand = idx % 2 === 0;
+  const hasCopy = idx % 2 === 1;
+
+  card.innerHTML = `
+    <div class="card-top">
+      <div class="card-ascii-wrap"></div>
+      <div class="card-title">${data.title}</div>
+    </div>
+    <div class="card-footer">
+      ${hasCopy ? '<button class="btn-copy">⟳ Copy link</button>' : '<div class="time-pills"><span>1D</span><span>1W</span><span>1M</span></div>'}
+      ${hasExpand ? '<button class="btn-expand">⊞ Expand</button>' : '<button class="btn-copy">⟳ Copy link</button>'}
+    </div>`;
+  card.querySelector('.card-ascii-wrap').appendChild(pre);
+  cardsContainer.appendChild(card);
+});
+
+// ─── Tab interaction ───
+document.querySelectorAll('.tabs a').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelector('.tabs a.active').classList.remove('active');
+    tab.classList.add('active');
+  });
+});
+
+// ─── Animation Loop ───
+let frame = 0;
+function animate() {
+  const t = frame * 0.016; // ~60fps time
+
+  // Globe updates every frame
+  globeEl.textContent = renderGlobe(t);
+
+  // Cards update every 3rd frame (performance)
+  if (frame % 3 === 0) {
+    cardPres.forEach(({ pre, shape }) => {
+      pre.textContent = renderCard(shape, t);
+    });
+  }
+
+  frame++;
+  requestAnimationFrame(animate);
+}
+
+animate();
+</script>
+</body>
+</html>

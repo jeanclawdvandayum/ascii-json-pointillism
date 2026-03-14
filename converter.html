@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASCII JSON Converter</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --lavender: #6B6FA7;
+    --lavender-dark: #5558A0;
+    --text-dark: #1A1A2E;
+    --text-muted: #999;
+    --bg: #FFFFFF;
+    --border: #E8E8EC;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text-dark);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Header ── */
+  header {
+    padding: 20px 40px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', Georgia, serif;
+    font-weight: 400;
+    font-size: 20px;
+    letter-spacing: -0.3px;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .control-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .control-group input[type="range"] {
+    width: 80px;
+    accent-color: var(--lavender);
+  }
+
+  .control-group select {
+    font-size: 11px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    padding: 3px 6px;
+    background: white;
+    color: var(--text-dark);
+  }
+
+  .btn-upload {
+    font-size: 11px;
+    color: white;
+    background: var(--text-dark);
+    border: none;
+    border-radius: 4px;
+    padding: 6px 14px;
+    cursor: pointer;
+    font-family: 'Inter', sans-serif;
+  }
+  .btn-upload:hover { background: #333; }
+
+  /* ── ASCII Output ── */
+  .ascii-stage {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow: auto;
+    position: relative;
+  }
+
+  #ascii-output {
+    font-family: 'Courier New', Consolas, monospace;
+    font-size: 6.5px;
+    line-height: 1.05;
+    letter-spacing: 0.2px;
+    font-weight: bold;
+    color: var(--lavender);
+    white-space: pre;
+    user-select: none;
+    transition: opacity 0.5s;
+  }
+
+  /* ── Drop Zone Overlay ── */
+  .drop-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(139, 143, 199, 0.08);
+    border: 3px dashed var(--lavender);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    pointer-events: none;
+  }
+  .drop-overlay.active { display: flex; }
+  .drop-overlay span {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    color: var(--lavender);
+  }
+
+  /* ── Loading State ── */
+  .loading-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    color: var(--text-muted);
+  }
+
+  /* ── Hidden file input ── */
+  #file-input { display: none; }
+
+  /* ── Footer info ── */
+  .info-bar {
+    padding: 8px 40px;
+    border-top: 1px solid var(--border);
+    font-size: 10px;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>ASCII JSON Converter</h1>
+  <div class="controls">
+    <div class="control-group">
+      <label>Resolution</label>
+      <input type="range" id="res-slider" min="60" max="250" value="140">
+      <span id="res-value">140</span>
+    </div>
+    <div class="control-group">
+      <label>Contrast</label>
+      <input type="range" id="contrast-slider" min="20" max="100" value="60">
+    </div>
+    <div class="control-group">
+      <label>Speed</label>
+      <input type="range" id="speed-slider" min="0" max="200" value="80">
+    </div>
+    <div class="control-group">
+      <label>Animation</label>
+      <select id="anim-mode">
+        <option value="wave">Wave</option>
+        <option value="breathe">Breathe</option>
+        <option value="ripple">Ripple</option>
+        <option value="glitch">Glitch</option>
+        <option value="none">Static</option>
+      </select>
+    </div>
+    <button class="btn-upload" onclick="document.getElementById('file-input').click()">Upload Image</button>
+  </div>
+</header>
+
+<div class="ascii-stage" id="stage">
+  <pre id="ascii-output"><span class="loading-text">Loading image...</span></pre>
+</div>
+
+<div class="drop-overlay" id="drop-overlay">
+  <span>Drop image to convert</span>
+</div>
+
+<div class="info-bar">
+  <span id="info-dims">—</span>
+  <span>Drag & drop any image · Characters: JSON syntax · Color: lavender monochrome</span>
+</div>
+
+<input type="file" id="file-input" accept="image/*">
+
+<script>
+// ─── JSON Character Sets (paired by density band) ───
+const CHAR_BANDS = [
+  [' ', ' '],          // 0: empty
+  ['.', ','],          // 1: very light
+  [':', ';'],          // 2: light
+  ['"', "'"],          // 3: light-medium
+  ['-', '~'],          // 4: medium-light
+  ['{', '}'],          // 5: medium
+  ['[', ']'],          // 6: medium-heavy
+  ['(', ')'],          // 7: heavy
+  ['0', '1'],          // 8: very heavy
+  ['#', '@'],          // 9: heaviest
+];
+
+const BANDS_LEN = CHAR_BANDS.length;
+
+// ─── Converter Engine ───
+class ASCIIEngine {
+  constructor() {
+    this.canvas = document.createElement('canvas');
+    this.ctx = this.canvas.getContext('2d', { willReadFrequently: true });
+    this.luminance = null;
+    this.w = 0;
+    this.h = 0;
+    this.targetWidth = 140;
+    this.animSpeed = 0.8;
+    this.animMode = 'wave';
+    this.gamma = 0.6; // contrast curve — lower = more contrast
+    this.running = false;
+    this.frame = 0;
+    this.outputEl = document.getElementById('ascii-output');
+  }
+
+  loadImage(img) {
+    const aspect = img.naturalHeight / img.naturalWidth;
+    this.w = this.targetWidth;
+    this.h = Math.floor(this.w * aspect * 0.48); // char aspect ratio correction
+
+    this.canvas.width = this.w;
+    this.canvas.height = this.h;
+    this.ctx.drawImage(img, 0, 0, this.w, this.h);
+
+    const data = this.ctx.getImageData(0, 0, this.w, this.h).data;
+    this.luminance = new Float32Array(this.w * this.h);
+
+    for (let i = 0; i < this.w * this.h; i++) {
+      const r = data[i * 4];
+      const g = data[i * 4 + 1];
+      const b = data[i * 4 + 2];
+      const a = data[i * 4 + 3] / 255;
+      // Perceived luminance, alpha-premultiplied
+      this.luminance[i] = (0.299 * r + 0.587 * g + 0.114 * b) / 255 * a;
+    }
+
+    document.getElementById('info-dims').textContent =
+      `${this.w} × ${this.h} chars · ${img.naturalWidth} × ${img.naturalHeight}px source`;
+
+    if (!this.running) this.start();
+  }
+
+  charAt(intensity, x, y, time) {
+    const band = Math.floor(Math.max(0, Math.min(0.999, intensity)) * BANDS_LEN);
+    const pair = CHAR_BANDS[band];
+    // Cycle between pair characters based on position + time
+    const cycle = Math.sin(x * 0.31 + y * 0.23 + time * 1.7);
+    return pair[cycle > 0 ? 0 : 1];
+  }
+
+  // Animation noise functions
+  waveNoise(x, y, t) {
+    return Math.sin(x * 0.06 + t * 0.7) * Math.cos(y * 0.05 + t * 0.5) * 0.12 +
+           Math.sin(y * 0.09 - t * 0.4) * 0.06;
+  }
+
+  breatheNoise(x, y, t) {
+    const pulse = Math.sin(t * 0.6) * 0.1;
+    const r = Math.sqrt((x / this.w - 0.5) ** 2 + (y / this.h - 0.5) ** 2);
+    return pulse * (1 - r * 1.5);
+  }
+
+  rippleNoise(x, y, t) {
+    const cx = this.w / 2, cy = this.h / 2;
+    const r = Math.sqrt((x - cx) ** 2 + (y - cy) ** 2);
+    return Math.sin(r * 0.3 - t * 2.0) * 0.1 * Math.max(0, 1 - r / (this.w * 0.5));
+  }
+
+  glitchNoise(x, y, t) {
+    // Occasional horizontal scan lines that distort
+    const line = Math.floor(t * 3) * 7.1;
+    const band = Math.abs(y - (line % this.h));
+    if (band < 2) return (Math.sin(x * 2.1 + t * 20) * 0.5 + 0.5) * 0.4;
+    // Plus subtle base noise
+    return Math.sin(x * 0.1 + y * 0.1 + t * 0.3) * 0.03;
+  }
+
+  getNoise(x, y, t) {
+    switch (this.animMode) {
+      case 'wave': return this.waveNoise(x, y, t);
+      case 'breathe': return this.breatheNoise(x, y, t);
+      case 'ripple': return this.rippleNoise(x, y, t);
+      case 'glitch': return this.glitchNoise(x, y, t);
+      default: return 0;
+    }
+  }
+
+  render(time) {
+    if (!this.luminance) return;
+
+    const t = time * this.animSpeed;
+    let out = '';
+
+    // Wave displacement for sampling coordinates
+    const useDisplacement = this.animMode === 'wave' || this.animMode === 'ripple';
+
+    for (let y = 0; y < this.h; y++) {
+      for (let x = 0; x < this.w; x++) {
+        // Optional coordinate displacement for more organic feel
+        let sx = x, sy = y;
+        if (useDisplacement) {
+          sx = x + Math.sin(y * 0.08 + t * 0.6) * 1.2;
+          sy = y + Math.cos(x * 0.06 + t * 0.4) * 0.8;
+          sx = Math.max(0, Math.min(this.w - 1, Math.round(sx)));
+          sy = Math.max(0, Math.min(this.h - 1, Math.round(sy)));
+        }
+
+        const idx = sy * this.w + sx;
+        let lum = 1.0 - this.luminance[idx]; // invert: dark areas → dense chars
+
+        // Apply contrast/gamma curve  
+        lum = Math.pow(lum, this.gamma);
+
+        // Subtle floor: light areas show faint dots, not nothing
+        lum = lum * 0.97 + 0.03;
+
+        // Add animation noise
+        lum += this.getNoise(x, y, t);
+        lum = Math.max(0, Math.min(1, lum));
+
+        out += this.charAt(lum, x, y, t);
+      }
+      out += '\n';
+    }
+
+    this.outputEl.textContent = out;
+  }
+
+  start() {
+    this.running = true;
+    const loop = () => {
+      if (!this.running) return;
+      this.render(this.frame * 0.016);
+      this.frame++;
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+
+  stop() {
+    this.running = false;
+  }
+
+  setResolution(w) {
+    this.targetWidth = w;
+    // Reload current image at new resolution
+    if (this._currentImg) this.loadImage(this._currentImg);
+  }
+}
+
+// ─── Initialize ───
+const engine = new ASCIIEngine();
+
+// Load demo image
+const demoImg = new Image();
+demoImg.crossOrigin = 'anonymous';
+demoImg.onload = () => {
+  engine._currentImg = demoImg;
+  engine.loadImage(demoImg);
+};
+demoImg.src = 'demo.jpg';
+
+// ─── File Input ───
+function handleFile(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      engine._currentImg = img;
+      engine.loadImage(img);
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+document.getElementById('file-input').addEventListener('change', (e) => {
+  handleFile(e.target.files[0]);
+});
+
+// ─── Drag & Drop ───
+const dropOverlay = document.getElementById('drop-overlay');
+let dragCounter = 0;
+
+document.addEventListener('dragenter', (e) => {
+  e.preventDefault();
+  dragCounter++;
+  dropOverlay.classList.add('active');
+});
+
+document.addEventListener('dragleave', (e) => {
+  e.preventDefault();
+  dragCounter--;
+  if (dragCounter <= 0) {
+    dragCounter = 0;
+    dropOverlay.classList.remove('active');
+  }
+});
+
+document.addEventListener('dragover', (e) => e.preventDefault());
+
+document.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dragCounter = 0;
+  dropOverlay.classList.remove('active');
+  const file = e.dataTransfer.files[0];
+  handleFile(file);
+});
+
+// ─── Controls ───
+const resSlider = document.getElementById('res-slider');
+const resValue = document.getElementById('res-value');
+let resTimeout;
+resSlider.addEventListener('input', () => {
+  resValue.textContent = resSlider.value;
+  clearTimeout(resTimeout);
+  resTimeout = setTimeout(() => engine.setResolution(parseInt(resSlider.value)), 200);
+});
+
+document.getElementById('speed-slider').addEventListener('input', (e) => {
+  engine.animSpeed = e.target.value / 100;
+});
+
+document.getElementById('anim-mode').addEventListener('change', (e) => {
+  engine.animMode = e.target.value;
+});
+
+document.getElementById('contrast-slider').addEventListener('input', (e) => {
+  engine.gamma = e.target.value / 100;
+});
+</script>
+</body>
+</html>
